@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f3">
+  <meta name="description" content="Explore City University of Hong Kong in 3D and plan a campus walk around eight landmarks.">
+  <title>CityUHK Campus Atlas</title>
+  <link rel="stylesheet" href="atlas.css">
+  <script type="module" src="atlas.mjs"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><circle cx="19" cy="7" r="2.5"/><path d="M7.5 17H17a3 3 0 0 0 0-6H8a2 2 0 0 1 0-4h4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.4 6M4 5v6h6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4m4-4v14m4-4-4 4-4-4"/></symbol>
+    <symbol id="i-label" viewBox="0 0 24 24"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <a class="brand" href="./" aria-label="CityUHK Campus Atlas home">
+        <span class="brand-mark" aria-hidden="true"><svg><use href="#i-layers"/></svg></span>
+        <span>CityUHK <small>Campus Atlas</small></span>
+      </a>
+      <a class="official" href="https://www.cityu.edu.hk/about/campus" target="_blank" rel="noopener"><svg class="icon"><use href="#i-map"/></svg> Official campus map</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="introduction">
+      <div><h1>Campus in 3D<span>.</span></h1><p lang="zh-Hant">香港城市大學 · 立體校園地圖</p></div>
+      <p class="intro-copy">Select a landmark for a closer look.</p>
+    </header>
+    <div class="workspace">
+      <section class="map-panel" aria-label="Interactive campus map">
+        <div id="map-stage" class="map-stage">
+          <canvas id="scene" aria-label="Campus model. Use arrow keys to rotate, plus and minus to zoom, or use the landmark markers." tabindex="0"></canvas>
+          <div id="markers" class="markers" aria-label="Campus landmarks"></div>
+          <div class="map-toolbar">
+            <div class="view-toggle" aria-label="Map view"><button id="view-3d" aria-pressed="true">3D view</button><button id="view-top" aria-pressed="false">Top view</button></div>
+            <div class="map-actions">
+              <button id="labels-toggle" class="map-button label-toggle" type="button" aria-label="Labels" aria-pressed="true" title="Toggle landmark names"><svg class="icon"><use href="#i-label"/></svg><span>Labels</span></button>
+              <button id="planner-toggle" class="planner-toggle" type="button" aria-expanded="false" aria-controls="planner" aria-label="Plan a walk"><svg class="icon"><use href="#i-route"/></svg><span>Plan a walk</span></button>
+            </div>
+          </div>
+          <div class="map-controls" aria-label="Camera controls">
+            <button id="compass" class="map-button compass" type="button" aria-label="Reset north orientation" title="Reset north orientation"><span>N</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 6 15-6-4-6 4Z"/></svg></button>
+            <div class="zoom-controls">
+              <button class="map-button" id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg class="icon"><use href="#i-plus"/></svg></button>
+              <button class="map-button" id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg class="icon"><use href="#i-minus"/></svg></button>
+            </div>
+            <button class="map-button" id="reset" aria-label="Reset view" title="Reset view"><svg class="icon"><use href="#i-reset"/></svg></button>
+          </div>
+          <div class="map-hint"><svg class="icon"><use href="#i-mouse"/></svg><span class="desktop-hint">Drag to orbit · Scroll to zoom</span><span class="touch-hint">Drag to orbit · Pinch to zoom</span></div>
+          <div id="map-error" class="map-error" hidden>3D is unavailable in this browser. You can still plan your walk and view the route on the schematic map.</div>
+          <section id="leg-preview" class="leg-preview" aria-label="Selected walking leg" hidden>
+            <p id="leg-caption" role="status"></p>
+            <div class="leg-actions">
+              <button id="back-to-itinerary" type="button" aria-controls="itinerary">Back to itinerary</button>
+              <button id="clear-leg" type="button">Show full route</button>
+            </div>
+          </section>
+          <section id="landmark" class="landmark" aria-label="Selected landmark" hidden>
+            <div class="landmark-heading"><span id="landmark-num"></span><button id="close-landmark" class="bare-button" type="button" aria-label="Close landmark and return to campus" title="Back to campus"><svg class="icon"><use href="#i-close"/></svg></button></div>
+            <h2 id="landmark-title"></h2>
+            <p id="landmark-local" lang="zh-Hant"></p>
+            <div class="landmark-actions"><button id="set-start" type="button">Set as start</button><button id="set-end" type="button">Set as end</button></div>
+            <p id="route-feedback" class="route-feedback" role="status"></p>
+          </section>
+        </div>
+        <div class="map-caption">
+          <div class="legend"><span><i class="route-swatch"></i>Walking route</span><span><i class="visit-swatch"></i>Visit stop</span><span><i class="end-swatch"></i>Start / End</span></div>
+          <label class="direction-setting"><input id="show-arrows" type="checkbox" checked> Route arrows</label>
+          <span class="scale">Schematic view</span>
+        </div>
+      </section>
+      <aside id="planner" class="planner" aria-labelledby="planner-title" hidden>
+        <div class="planner-heading"><span class="planner-icon"><svg class="icon"><use href="#i-route"/></svg></span><h2 id="planner-title">Plan a walk</h2><button id="close-planner" class="bare-button" type="button" aria-label="Hide walk planner"><svg class="icon"><use href="#i-close"/></svg></button></div>
+        <fieldset class="time-field">
+          <legend>Time budget</legend>
+          <div class="presets"><button type="button" data-budget="30" aria-pressed="true">30 min</button><button type="button" data-budget="45" aria-pressed="false">45 min</button><button type="button" data-budget="60" aria-pressed="false">60 min</button></div>
+          <div class="custom"><label for="budget">Custom time</label><div class="budget-box"><input id="budget" type="number" inputmode="decimal" min="0" step="0.01" value="30" required><span>min</span></div></div>
+        </fieldset>
+        <div class="endpoints">
+          <div class="point-fields">
+            <label for="start">Start</label><div class="select-wrap"><select id="start"></select><svg class="icon"><use href="#i-chevron"/></svg></div>
+            <label for="end">End</label><div class="select-wrap"><select id="end"></select><svg class="icon"><use href="#i-chevron"/></svg></div>
+          </div>
+          <button id="swap" class="bare-button swap" aria-label="Swap start and end" title="Swap start and end"><svg class="icon"><use href="#i-swap"/></svg></button>
+        </div>
+        <details class="required"><summary>Required stops <span id="required-count">Optional</span><svg class="icon"><use href="#i-chevron"/></svg></summary><div id="checklist" class="checklist"></div></details>
+        <section class="summary" aria-labelledby="summary-title">
+          <div class="summary-head"><h3 id="summary-title">Route summary</h3><span id="status" role="status"></span></div>
+          <dl id="metrics" class="metrics" hidden></dl>
+          <p id="route-note">The planner fits the most stops into your budget. Each visit adds 3 min.</p>
+        </section>
+      </aside>
+    </div>
+    <details id="itinerary" class="itinerary">
+      <summary>
+        <span class="itinerary-icon"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg></span>
+        <span class="itinerary-name">Itinerary</span>
+        <span id="itinerary-summary" class="itinerary-count"></span>
+        <span class="itinerary-open">Show</span><span class="itinerary-close">Hide</span>
+        <svg class="icon itinerary-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </summary>
+      <div id="itinerary-body" class="itinerary-body"></div>
+    </details>
+    <footer><span>City University of Hong Kong · Kowloon Tong</span><span>Walking times are estimates.</span></footer>
+    <noscript>Enable JavaScript to explore the campus map and plan a route.</noscript>
+  </main>
+</body>
+</html>
